@@ -18,3 +18,8 @@ for depth in [1, 2, 3]:
     for leaf_size in [35, 15]:
         tree_params.append({'max_depth': depth, 'min_samples_leaf': leaf_size})
 MODELS['Decision tree'] = (DecisionTreeClassifier(random_state=SEED), tree_params)
+svm_params = []
+for c in [0.003, 0.01, 0.03, 0.1, 1]:
+    svm_params.append({'C': c})
+MODELS['Linear SVM'] = (SVC(kernel='linear', random_state=SEED), svm_params)
+BASELINE = (DummyClassifier(strategy='most_frequent'), None)
