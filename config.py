@@ -11,6 +11,8 @@ for p in (OUT, FIG, PROC):
 SEED = 42
 GAP_LIMIT = 0.05
 COLS = 'age sex cp trestbps chol fbs restecg thalach exang oldpeak slope ca thal num'.split()
+NUM = 'age trestbps chol thalach oldpeak'.split()
+CAT = 'sex cp fbs restecg exang slope thal'.split()
 
 def save(name):
     plt.tight_layout()
