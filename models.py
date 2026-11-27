@@ -13,3 +13,4 @@ for neighbors in [45, 25, 15, 9]:
     for distance in [2, 1]:
         knn_params.append({'n_neighbors': neighbors, 'weights': 'uniform', 'p': distance})
 MODELS['KNN'] = (KNeighborsClassifier(), knn_params)
+
