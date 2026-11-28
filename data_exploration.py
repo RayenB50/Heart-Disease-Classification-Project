@@ -14,3 +14,22 @@ def load_data():
     assert not data[NUM + CAT].duplicated().any(), 'Duplicate predictors require group-aware splitting.'
     data['target'] = (data.num > 0).astype(int)
     return data
+
+def audit_data(data, dev, test):
+    audit = {}
+    audit['rows'] = len(data)
+    audit['source_class_counts'] = data.num.value_counts().sort_index().to_dict()
+    audit['missing'] = data[COLS].isna().sum().to_dict()
+    audit['duplicates'] = int(data[COLS].duplicated().sum())
+    audit['dev_classes'] = dev.target.value_counts().sort_index().to_dict()
+    audit['test_classes'] = test.target.value_counts().sort_index().to_dict()
+    audit['python'] = platform.python_version()
+    audit['sklearn'] = sklearn.__version__
+    audit['pandas'] = pd.__version__
+    audit['numpy'] = np.__version__
+    audit['matplotlib'] = matplotlib.__version__
+    (OUT / 'audit.json').write_text(json.dumps(audit, indent=2))
+
+def explore(dev):
+    dev[NUM].describe().T.to_csv(OUT / 'summary_statistics.csv')
+    dev[COLS].isna().sum().rename('missing').to_csv(OUT / 'development_missing.csv')
