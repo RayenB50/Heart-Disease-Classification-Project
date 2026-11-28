@@ -33,3 +33,10 @@ def audit_data(data, dev, test):
 def explore(dev):
     dev[NUM].describe().T.to_csv(OUT / 'summary_statistics.csv')
     dev[COLS].isna().sum().rename('missing').to_csv(OUT / 'development_missing.csv')
+    q1 = dev[NUM].quantile(0.25)
+    q3 = dev[NUM].quantile(0.75)
+    iqr = q3 - q1
+    ((dev[NUM] < q1 - 1.5 * iqr) | (dev[NUM] > q3 + 1.5 * iqr)).sum().rename('IQR_flags').to_csv(OUT / 'outliers.csv')
+    dev[NUM].hist(bins=12, figsize=(9, 6))
+    plt.suptitle('Development set: numerical distributions')
+    save('distributions.png')
