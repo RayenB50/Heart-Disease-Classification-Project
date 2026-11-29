@@ -11,3 +11,9 @@ def split_data(data):
     dev, test = train_test_split(data, test_size=0.2, random_state=SEED, stratify=data.target)
     assert set(dev.index).isdisjoint(test.index)
     return (dev, test)
+
+def numeric_imputer():
+    return SimpleImputer(strategy='median')
+
+def categorical_imputer():
+    return SimpleImputer(strategy='most_frequent')
