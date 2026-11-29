@@ -26,3 +26,6 @@ def make_preprocessor():
     categorical_pipeline = Pipeline(categorical_steps)
     columns = [('num', numeric_pipeline, NUM), ('cat', categorical_pipeline, CAT)]
     return ColumnTransformer(columns)
+
+def pipeline(estimator):
+    return Pipeline([('prep', make_preprocessor()), ('model', clone(estimator))])
