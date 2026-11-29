@@ -29,3 +29,17 @@ def make_preprocessor():
 
 def pipeline(estimator):
     return Pipeline([('prep', make_preprocessor()), ('model', clone(estimator))])
+
+def export_clean(dev, test):
+    for name, part in [('development', dev), ('test', test)]:
+        part[NUM + CAT + ['target']].to_csv(PROC / f'{name}_clean.csv', index_label='source_row')
+
+def export_transformed(chosen, x, y, xt, yt):
+    prep = chosen.named_steps['prep']
+    datasets = [('development', x, y), ('test', xt, yt)]
+    columns = prep.get_feature_names_out()
+    for name, features, labels in datasets:
+        values = prep.transform(features)
+        transformed = pd.DataFrame(values, columns=columns, index=features.index)
+        transformed['target'] = labels
+        transformed.to_csv(PROC / (name + '_transformed.csv'), index_label='source_row')
