@@ -17,3 +17,12 @@ def numeric_imputer():
 
 def categorical_imputer():
     return SimpleImputer(strategy='most_frequent')
+
+def make_preprocessor():
+    numeric_steps = [('impute', numeric_imputer()), ('scale', StandardScaler())]
+    encoder = OneHotEncoder(handle_unknown='ignore', sparse_output=False)
+    categorical_steps = [('impute', categorical_imputer()), ('encode', encoder)]
+    numeric_pipeline = Pipeline(numeric_steps)
+    categorical_pipeline = Pipeline(categorical_steps)
+    columns = [('num', numeric_pipeline, NUM), ('cat', categorical_pipeline, CAT)]
+    return ColumnTransformer(columns)
