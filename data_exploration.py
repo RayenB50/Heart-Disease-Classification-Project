@@ -14,3 +14,45 @@ def load_data():
     assert not data[NUM + CAT].duplicated().any(), 'Duplicate predictors require group-aware splitting.'
     data['target'] = (data.num > 0).astype(int)
     return data
+
+def audit_data(data, dev, test):
+    audit = {}
+    audit['rows'] = len(data)
+    audit['source_class_counts'] = data.num.value_counts().sort_index().to_dict()
+    audit['missing'] = data[COLS].isna().sum().to_dict()
+    audit['duplicates'] = int(data[COLS].duplicated().sum())
+    audit['dev_classes'] = dev.target.value_counts().sort_index().to_dict()
+    audit['test_classes'] = test.target.value_counts().sort_index().to_dict()
+    audit['python'] = platform.python_version()
+    audit['sklearn'] = sklearn.__version__
+    audit['pandas'] = pd.__version__
+    audit['numpy'] = np.__version__
+    audit['matplotlib'] = matplotlib.__version__
+    (OUT / 'audit.json').write_text(json.dumps(audit, indent=2))
+
+def explore(dev):
+    dev[NUM].describe().T.to_csv(OUT / 'summary_statistics.csv')
+    dev[COLS].isna().sum().rename('missing').to_csv(OUT / 'development_missing.csv')
+    q1 = dev[NUM].quantile(0.25)
+    q3 = dev[NUM].quantile(0.75)
+    iqr = q3 - q1
+    ((dev[NUM] < q1 - 1.5 * iqr) | (dev[NUM] > q3 + 1.5 * iqr)).sum().rename('IQR_flags').to_csv(OUT / 'outliers.csv')
+    dev[NUM].hist(bins=12, figsize=(9, 6))
+    plt.suptitle('Development set: numerical distributions')
+    save('distributions.png')
+    counts = pd.crosstab(dev.cp, dev.target)
+    counts.to_csv(OUT / 'chest_pain_counts.csv')
+    counts.div(counts.sum(axis=1), axis=0).plot.bar(stacked=True, figsize=(7, 4), rot=0)
+    plt.xlabel('Chest pain type (UCI codes)')
+    plt.ylabel('Proportion')
+    plt.title('Diagnosis by chest pain type (development)')
+    plt.legend(['Absent', 'Present'])
+    save('chest_pain.png')
+    fig, axes = plt.subplots(1, 2, figsize=(8, 4))
+    for ax, col in zip(axes, ['thalach', 'oldpeak']):
+        ax.boxplot([dev.loc[dev.target == v, col] for v in [0, 1]], tick_labels=['Absent', 'Present'])
+        ax.set_title(col)
+        ax.set_xlabel('Diagnosis')
+    save('relationships.png')
+    dev.groupby('target')[NUM].median().to_csv(OUT / 'class_medians.csv')
+    pd.crosstab(dev.sex, dev.target).to_csv(OUT / 'sex_counts.csv')
