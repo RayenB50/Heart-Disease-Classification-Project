@@ -68,30 +68,3 @@ def tune(estimator, specs, x, y, seed):
         error_score='raise')
     search.fit(x, y)
     return search
-
-def nested_scores(name, estimator, specs, x, y, folds):
-    records = []
-    fold = 0
-    for train_rows, val_rows in folds:
-        fold += 1
-        x_train = x.iloc[train_rows]
-        y_train = y.iloc[train_rows]
-        x_val = x.iloc[val_rows]
-        y_val = y.iloc[val_rows]
-        if specs:
-            search = tune(estimator, specs, x_train, y_train, SEED + fold)
-            model = search.best_estimator_
-        else:
-            model = pipeline(estimator)
-            model.fit(x_train, y_train)
-        train_metrics, _ = score(model, x_train, y_train)
-        val_metrics, _ = score(model, x_val, y_val)
-        row = {'model': name, 'fold': fold}
-        for key, value in train_metrics.items():
-            row['train_' + key] = value
-        for key, value in val_metrics.items():
-            row['val_' + key] = value
-        row['gap_f1'] = train_metrics['f1'] - val_metrics['f1']
-        row['gap_accuracy'] = train_metrics['accuracy'] - val_metrics['accuracy']
-        records.append(row)
-    return records
