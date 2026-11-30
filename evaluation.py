@@ -28,3 +28,16 @@ def score(model, x, y):
     metrics['fn'] = int(fn)
     metrics['tp'] = int(tp)
     return (metrics, raw)
+
+def plot_generalisation(summary, selected, chosen, x, y, model_names):
+    z = summary.loc[list(model_names)]
+    fig, ax = plt.subplots(figsize=(8, 4))
+    i = np.arange(len(z))
+    ax.bar(i - 0.18, z.train_f1, 0.36, label='Training')
+    ax.bar(i + 0.18, z.cv_f1, 0.36, yerr=z.cv_f1_sd, label='Validation (SD)', capsize=4)
+    ax.set_xticks(i, z.index)
+    ax.set_ylim(0, 1.06)
+    ax.set_ylabel('F1')
+    ax.legend(loc='lower right')
+    ax.set_title('Nested CV: training versus validation')
+    save('cv_gap.png')
