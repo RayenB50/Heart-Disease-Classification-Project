@@ -41,3 +41,23 @@ def plot_generalisation(summary, selected, chosen, x, y, model_names):
     ax.legend(loc='lower right')
     ax.set_title('Nested CV: training versus validation')
     save('cv_gap.png')
+    sizes, tr, va = learning_curve(clone(chosen),
+        x,
+        y,
+        train_sizes=[0.35, 0.5, 0.7, 1.0],
+        cv=StratifiedKFold(5, shuffle=True, random_state=SEED),
+        scoring='f1',
+        shuffle=True,
+        random_state=SEED,
+        n_jobs=1)
+    pd.DataFrame(dict(train_size=sizes, train_f1=tr.mean(1), validation_f1=va.mean(1), validation_sd=va.std(1))).to_csv(OUT / 'learning_curve.csv', index=False)
+    plt.figure(figsize=(7, 4))
+    plt.plot(sizes, tr.mean(1), 'o-', label='Training')
+    plt.plot(sizes, va.mean(1), 'o-', label='Validation')
+    plt.fill_between(sizes, va.mean(1) - va.std(1), va.mean(1) + va.std(1), alpha=0.15)
+    plt.xlabel('Training examples')
+    plt.ylabel('F1')
+    plt.ylim(0, 1.05)
+    plt.legend()
+    plt.title('Learning curve: ' + selected + ' (development only)')
+    save('learning_curve.png')
