@@ -95,3 +95,57 @@ def nested_scores(name, estimator, specs, x, y, folds):
         row['gap_accuracy'] = train_metrics['accuracy'] - val_metrics['accuracy']
         records.append(row)
     return records
+
+def train_models(x, y):
+    folds = list(RepeatedStratifiedKFold(n_splits=5, n_repeats=1, random_state=SEED).split(x, y))
+    records = []
+    final_models = {}
+    grid_records = []
+    all_models = MODELS.copy()
+    all_models['Majority baseline'] = BASELINE
+    for name, (estimator, specs) in all_models.items():
+        records.extend(nested_scores(name, estimator, specs, x, y, folds))
+        if specs:
+            s = tune(estimator, specs, x, y, SEED)
+            final_models[name] = s.best_estimator_
+            r = pd.DataFrame(s.cv_results_)
+            r['model'] = name
+            r['selected'] = r.index == s.best_index_
+            grid_records.append(r[['model',
+                'params',
+                'selected',
+                'mean_train_f1',
+                'mean_test_f1',
+                'std_test_f1',
+                'mean_train_accuracy',
+                'mean_test_accuracy',
+                'mean_test_auc']])
+        else:
+            final_models[name] = pipeline(estimator).fit(x, y)
+    cv = pd.DataFrame(records)
+    cv.to_csv(OUT / 'nested_cv_folds.csv', index=False)
+    grids = pd.concat(grid_records)
+    grids.to_csv(OUT / 'hyperparameter_search.csv', index=False)
+    summary = cv.groupby('model').agg(train_f1=('train_f1', 'mean'),
+        cv_f1=('val_f1', 'mean'),
+        cv_f1_sd=('val_f1', 'std'),
+        gap_f1=('gap_f1', 'mean'),
+        train_accuracy=('train_accuracy', 'mean'),
+        cv_accuracy=('val_accuracy', 'mean'),
+        gap_accuracy=('gap_accuracy', 'mean'),
+        cv_auc=('val_auc', 'mean'),
+        cv_recall=('val_recall', 'mean'),
+        cv_precision=('val_precision', 'mean'),
+        max_fold_f1_gap=('gap_f1', 'max'),
+        max_fold_accuracy_gap=('gap_accuracy', 'max'))
+    summary.to_csv(OUT / 'nested_cv_summary.csv')
+    eligible = summary.loc[list(MODELS)]
+    guard = eligible[(eligible.gap_f1 <= GAP_LIMIT) & (eligible.gap_accuracy <= GAP_LIMIT)]
+    if guard.empty:
+        selected = eligible.cv_f1.idxmax()
+    else:
+        selected = guard.cv_f1.idxmax()
+    (OUT / 'selection.json').write_text(json.dumps(dict(selected_model=selected, gap_guard_met=not guard.empty, gap_limit=GAP_LIMIT, rule='Highest outer CV F1 with both mean gaps <= .05; if none, highest F1 with risk flagged. No holdout used.'), indent=2))
+    print('NESTED CV (DEVELOPMENT ONLY)\n', summary.round(3).to_string())
+    print('Selected before holdout:', selected, flush=True)
+    return (final_models, summary, grids, selected)
