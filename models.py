@@ -7,6 +7,8 @@ from sklearn.tree import DecisionTreeClassifier
 from sklearn.svm import SVC
 from sklearn.dummy import DummyClassifier
 from config import SEED, GAP_LIMIT, OUT
+from preprocessing import pipeline
+from evaluation import score
 MODELS = {}
 knn_params = []
 for neighbors in [45, 25, 15, 9]:
@@ -23,3 +25,46 @@ for c in [0.003, 0.01, 0.03, 0.1, 1]:
     svm_params.append({'C': c})
 MODELS['Linear SVM'] = (SVC(kernel='linear', random_state=SEED), svm_params)
 BASELINE = (DummyClassifier(strategy='most_frequent'), None)
+
+def choose(results):
+    validation = np.asarray(results['mean_test_f1'])
+    best = int(np.argmax(validation))
+    standard_error = results['std_test_f1'][best] / np.sqrt(5)
+    limit = validation[best] - standard_error
+    candidates = []
+    gaps = []
+    for i in range(len(validation)):
+        f1_gap = results['mean_train_f1'][i] - validation[i]
+        accuracy_gap = results['mean_train_accuracy'][i] - results['mean_test_accuracy'][i]
+        gap = max(f1_gap, accuracy_gap)
+        gaps.append(gap)
+        if validation[i] >= limit:
+            candidates.append(i)
+    for i in candidates:
+        if gaps[i] <= GAP_LIMIT:
+            return i
+    smallest = candidates[0]
+    for i in candidates:
+        if gaps[i] < gaps[smallest]:
+            smallest = i
+    return smallest
+
+def tune(estimator, specs, x, y, seed):
+    grid = []
+    for params in specs:
+        candidate = {}
+        for name, value in params.items():
+            candidate['model__' + name] = [value]
+        grid.append(candidate)
+    folds = StratifiedKFold(5, shuffle=True, random_state=seed)
+    metrics = {'f1': 'f1', 'accuracy': 'accuracy', 'auc': 'roc_auc'}
+    search = GridSearchCV(pipeline(estimator),
+        grid,
+        cv=folds,
+        scoring=metrics,
+        refit=choose,
+        return_train_score=True,
+        n_jobs=1,
+        error_score='raise')
+    search.fit(x, y)
+    return search
