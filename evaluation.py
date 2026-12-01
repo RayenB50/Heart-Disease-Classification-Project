@@ -65,15 +65,12 @@ def plot_generalisation(summary, selected, chosen, x, y, model_names):
 def evaluate_holdout(final_models, selected, x, xt, yt, model_names):
     chosen = final_models[selected]
     results = []
-    predictions = pd.DataFrame(dict(source_row=xt.index, target=yt.to_numpy()))
     fig, ax = plt.subplots(figsize=(6.5, 5))
     for name, model in final_models.items():
         m, raw = score(model, xt, yt)
         row = {'model': name}
         row.update(m)
         results.append(row)
-        predictions[name + '_prediction'] = model.predict(xt)
-        predictions[name + '_score'] = raw
         fpr, tpr, _ = roc_curve(yt, raw)
         ax.plot(fpr, tpr, label=f"{name} ({m['auc']:.3f})")
     ax.plot([0, 1], [0, 1], 'k--', alpha=0.4)
@@ -84,7 +81,6 @@ def evaluate_holdout(final_models, selected, x, xt, yt, model_names):
     save('roc.png')
     hold = pd.DataFrame(results).set_index('model')
     hold.to_csv(OUT / 'holdout_metrics.csv')
-    predictions.to_csv(OUT / 'holdout_predictions.csv', index=False)
     fig, axes = plt.subplots(1, 3, figsize=(9, 3.5))
     for ax, name in zip(axes, model_names):
         ConfusionMatrixDisplay.from_predictions(yt,
