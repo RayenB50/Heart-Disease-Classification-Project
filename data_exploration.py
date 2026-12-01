@@ -1,10 +1,6 @@
 import json
-import platform
-import numpy as np
 import pandas as pd
-import matplotlib
 import matplotlib.pyplot as plt
-import sklearn
 from config import ROOT, OUT, COLS, NUM, CAT, save
 
 def load_data():
@@ -23,16 +19,11 @@ def audit_data(data, dev, test):
     audit['duplicates'] = int(data[COLS].duplicated().sum())
     audit['dev_classes'] = dev.target.value_counts().sort_index().to_dict()
     audit['test_classes'] = test.target.value_counts().sort_index().to_dict()
-    audit['python'] = platform.python_version()
-    audit['sklearn'] = sklearn.__version__
-    audit['pandas'] = pd.__version__
-    audit['numpy'] = np.__version__
-    audit['matplotlib'] = matplotlib.__version__
+    audit['development_missing'] = dev[COLS].isna().sum().to_dict()
     (OUT / 'audit.json').write_text(json.dumps(audit, indent=2))
 
 def explore(dev):
     dev[NUM].describe().T.to_csv(OUT / 'summary_statistics.csv')
-    dev[COLS].isna().sum().rename('missing').to_csv(OUT / 'development_missing.csv')
     q1 = dev[NUM].quantile(0.25)
     q3 = dev[NUM].quantile(0.75)
     iqr = q3 - q1
