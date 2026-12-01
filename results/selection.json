@@ -1,0 +1,6 @@
+{
+  "selected_model": "Linear SVM",
+  "gap_guard_met": true,
+  "gap_limit": 0.05,
+  "rule": "Highest outer CV F1 with both mean gaps <= .05; if none, highest F1 with risk flagged. No holdout used."
+}

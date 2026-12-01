@@ -1,0 +1,40 @@
+{
+  "rows": 303,
+  "source_class_counts": {
+    "0": 164,
+    "1": 55,
+    "2": 36,
+    "3": 35,
+    "4": 13
+  },
+  "missing": {
+    "age": 0,
+    "sex": 0,
+    "cp": 0,
+    "trestbps": 0,
+    "chol": 0,
+    "fbs": 0,
+    "restecg": 0,
+    "thalach": 0,
+    "exang": 0,
+    "oldpeak": 0,
+    "slope": 0,
+    "ca": 4,
+    "thal": 2,
+    "num": 0
+  },
+  "duplicates": 0,
+  "dev_classes": {
+    "0": 131,
+    "1": 111
+  },
+  "test_classes": {
+    "0": 33,
+    "1": 28
+  },
+  "python": "3.12.3",
+  "sklearn": "1.9.1",
+  "pandas": "3.1.1",
+  "numpy": "2.5.5",
+  "matplotlib": "3.11.2"
+}
