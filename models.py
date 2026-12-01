@@ -1,7 +1,7 @@
 import json
 import numpy as np
 import pandas as pd
-from sklearn.model_selection import StratifiedKFold, RepeatedStratifiedKFold, GridSearchCV
+from sklearn.model_selection import StratifiedKFold, GridSearchCV
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.svm import SVC
@@ -97,7 +97,8 @@ def nested_scores(name, estimator, specs, x, y, folds):
     return records
 
 def train_models(x, y):
-    folds = list(RepeatedStratifiedKFold(n_splits=5, n_repeats=1, random_state=SEED).split(x, y))
+    outer_cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
+    folds = list(outer_cv.split(x, y))
     records = []
     final_models = {}
     grid_records = []
