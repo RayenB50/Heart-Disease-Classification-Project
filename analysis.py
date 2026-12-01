@@ -1,8 +1,67 @@
+import sys
+
 from config import NUM, CAT, OUT, FIG, PROC
 from data_exploration import load_data, audit_data, explore
 from preprocessing import split_data, export_clean, export_transformed
 from models import MODELS, train_models
 from evaluation import plot_generalisation, evaluate_holdout
+
+
+def model_menu(final_models, summary, grids, hold, selected, xt, yt):
+    names = list(MODELS)
+    while True:
+        print('\nMODEL DEMONSTRATION')
+        print('1. KNN')
+        print('2. Decision tree')
+        print('3. Linear SVM')
+        print('4. Compare all classifiers')
+        print('0. Exit')
+        try:
+            choice = input('Choose an option: ').strip()
+        except EOFError:
+            break
+        if choice == '0':
+            break
+        if choice == '4':
+            print(hold.round(3).to_string())
+            print('Model selected before holdout:', selected)
+            continue
+        if choice not in ['1', '2', '3']:
+            print('Please enter 0, 1, 2, 3 or 4.')
+            continue
+        name = names[int(choice) - 1]
+        print('\nMODEL:', name)
+        columns = ['params', 'mean_train_f1', 'mean_test_f1']
+        rows = grids.loc[(grids.model == name) & grids.selected, columns]
+        print(rows.to_string(index=False))
+        print('\nCross-validation:')
+        print(summary.loc[name].round(3).to_string())
+        print('\nIndependent test results:')
+        print(hold.loc[name].round(3).to_string())
+        print('\nChoose an existing held-out record to demonstrate a prediction.')
+        print('Record numbers: 1 to', len(xt))
+        try:
+            record = input('Record number (Enter to return): ').strip()
+        except EOFError:
+            break
+        if record == '':
+            continue
+        if not record.isdecimal():
+            print('Invalid record number.')
+            continue
+        number = int(record)
+        if number < 1 or number > len(xt):
+            print('Invalid record number.')
+            continue
+        row = xt.iloc[[number - 1]]
+        actual = int(yt.iloc[number - 1])
+        prediction = int(final_models[name].predict(row)[0])
+        print('\nDataset source row:', row.index[0])
+        print(row.to_string(index=False))
+        print('Actual diagnosis:', actual)
+        print('Predicted diagnosis:', prediction)
+        print('Labels: 0 = absent, 1 = present')
+        print('Educational demonstration only; not a clinical diagnosis.')
 
 
 def main():
@@ -53,6 +112,8 @@ def main():
     print('Processed datasets:', PROC)
     print('Result tables:', OUT)
     print('Figures:', FIG)
+    if '--no-menu' not in sys.argv:
+        model_menu(final_models, summary, grids, hold, selected, xt, yt)
 
 
 if __name__ == '__main__':
