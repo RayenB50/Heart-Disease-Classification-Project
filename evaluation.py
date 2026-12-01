@@ -85,4 +85,23 @@ def evaluate_holdout(final_models, selected, x, xt, yt, model_names):
     hold = pd.DataFrame(results).set_index('model')
     hold.to_csv(OUT / 'holdout_metrics.csv')
     predictions.to_csv(OUT / 'holdout_predictions.csv', index=False)
-    return (hold, None)
+    fig, axes = plt.subplots(1, 3, figsize=(9, 3.5))
+    for ax, name in zip(axes, model_names):
+        ConfusionMatrixDisplay.from_predictions(yt,
+            final_models[name].predict(xt),
+            display_labels=['Absent', 'Present'],
+            ax=ax,
+            colorbar=False)
+        ax.set_title(name, fontsize=10)
+    save('confusion.png')
+    pi = permutation_importance(chosen, xt, yt, scoring='roc_auc', n_repeats=30, random_state=SEED, n_jobs=1)
+    imp = pd.DataFrame(dict(feature=x.columns, mean_auc_decrease=pi.importances_mean, sd=pi.importances_std)).sort_values('mean_auc_decrease', ascending=False)
+    imp.to_csv(OUT / 'permutation_importance.csv', index=False)
+    a = imp.iloc[::-1]
+    plt.figure(figsize=(7, 5))
+    plt.barh(a.feature, a.mean_auc_decrease, xerr=a.sd)
+    plt.axvline(0, color='black', linewidth=0.8)
+    plt.xlabel('Mean holdout AUC decrease (SD across shuffles)')
+    plt.title('Permutation importance: ' + selected)
+    save('importance.png')
+    return (hold, imp)
