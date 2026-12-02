@@ -47,3 +47,20 @@ def explore(dev):
     save('relationships.png')
     dev.groupby('target')[NUM].median().to_csv(OUT / 'class_medians.csv')
     pd.crosstab(dev.sex, dev.target).to_csv(OUT / 'sex_counts.csv')
+
+    correlation = dev[NUM + ['target']].corr()
+    fig, ax = plt.subplots(figsize=(7, 6))
+    image = ax.imshow(correlation, cmap='coolwarm', vmin=-1, vmax=1)
+    fig.colorbar(image, ax=ax, label='Pearson correlation')
+    labels = correlation.columns
+    ax.set_xticks(range(len(labels)), labels, rotation=45, ha='right')
+    ax.set_yticks(range(len(labels)), labels)
+    for i in range(len(labels)):
+        for j in range(len(labels)):
+            value = correlation.iloc[i, j]
+            color = 'black'
+            if abs(value) > 0.7:
+                color = 'white'
+            ax.text(j, i, f'{value:.2f}', ha='center', va='center', color=color)
+    ax.set_title('Numerical features and diagnosis (development only)')
+    save('correlation.png')
