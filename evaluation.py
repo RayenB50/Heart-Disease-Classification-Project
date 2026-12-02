@@ -110,3 +110,38 @@ def plot_fitted_tree(fitted):
               filled=True, rounded=True, proportion=False, fontsize=11)
     plt.title('Fitted decision tree (242 development records)')
     save('decision_tree.png')
+
+
+
+def plot_svm_boundary(fitted, x, y):
+    reference = {}
+    for col in x.columns:
+        if col in ['age', 'trestbps', 'chol', 'thalach', 'oldpeak']:
+            reference[col] = x[col].median()
+        else:
+            reference[col] = x[col].mode().iloc[0]
+    heart = np.linspace(x.thalach.min() - 5, x.thalach.max() + 5, 120)
+    depression = np.linspace(0, x.oldpeak.max() + 0.3, 120)
+    xx, yy = np.meshgrid(heart, depression)
+    grid = pd.DataFrame([reference] * xx.size, columns=x.columns)
+    grid['thalach'] = xx.ravel()
+    grid['oldpeak'] = yy.ravel()
+    scores = fitted.decision_function(grid).reshape(xx.shape)
+    fig, ax = plt.subplots(figsize=(8, 5))
+    ax.contourf(xx, yy, scores, levels=[-np.inf, 0, np.inf],
+                colors=['tab:blue', 'tab:orange'], alpha=0.12)
+    ax.contour(xx, yy, scores, levels=[0], colors='black')
+    ax.contour(xx, yy, scores, levels=[-1, 1], colors='gray', linestyles='--')
+    ax.plot([], [], color='black', label='Decision boundary (0)')
+    ax.plot([], [], color='gray', linestyle='--', label='Margins (-1, +1)')
+    for label, name, color in [(0, 'Actual absent', 'tab:blue'), (1, 'Actual present', 'tab:orange')]:
+        part = x[y == label]
+        ax.scatter(part.thalach, part.oldpeak, color=color, alpha=0.55, label=name)
+    ax.set_xlabel('Maximum heart rate (bpm)')
+    ax.set_ylabel('ST depression (oldpeak)')
+    ax.set_title('Fitted Linear SVM: two-feature decision slice')
+    ax.legend(loc='upper right', fontsize=8)
+    fig.text(0.5, 0.015, 'Other predictors fixed at development medians/modes; points show actual labels.',
+             ha='center', fontsize=8)
+    fig.subplots_adjust(bottom=0.13)
+    save('svm_classification.png')
