@@ -2,6 +2,7 @@ import numpy as np
 import pandas as pd
 import matplotlib.pyplot as plt
 from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score, roc_auc_score, roc_curve, confusion_matrix, ConfusionMatrixDisplay, matthews_corrcoef
+from sklearn.tree import plot_tree
 from config import OUT, save
 
 def score(model, x, y):
@@ -97,3 +98,15 @@ def plot_knn_neighbours(fitted, x, y, record):
              ha='center', fontsize=9)
     fig.subplots_adjust(bottom=0.13)
     save('knn_classification.png')
+
+
+
+def plot_fitted_tree(fitted):
+    prep = fitted.named_steps['prep']
+    tree = fitted.named_steps['model']
+    names = prep.get_feature_names_out()
+    plt.figure(figsize=(9, 5))
+    plot_tree(tree, feature_names=names, class_names=['Absent', 'Present'],
+              filled=True, rounded=True, proportion=False, fontsize=11)
+    plt.title('Fitted decision tree (242 development records)')
+    save('decision_tree.png')

@@ -4,7 +4,7 @@ from config import NUM, CAT, OUT, FIG, PROC
 from data_exploration import load_data, audit_data, explore
 from preprocessing import split_data, export_clean, export_transformed
 from models import MODELS, train_models
-from evaluation import plot_generalisation, evaluate_holdout, plot_knn_neighbours
+from evaluation import plot_generalisation, evaluate_holdout, plot_knn_neighbours, plot_fitted_tree
 
 
 def model_menu(final_models, summary, grids, hold, selected, xt, yt):
@@ -104,6 +104,7 @@ def main():
     print('\n4. INDEPENDENT TEST EVALUATION')
     hold = evaluate_holdout(final_models, xt, yt, MODELS)
     plot_knn_neighbours(final_models['KNN'], x, y, xt.iloc[[4]])
+    plot_fitted_tree(final_models['Decision tree'])
     export_transformed(chosen, x, y, xt, yt)
     print('\nHOLDOUT')
     print(hold.round(3).to_string())
