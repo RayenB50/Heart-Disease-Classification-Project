@@ -67,3 +67,33 @@ def evaluate_holdout(final_models, xt, yt, model_names):
         ax.set_title(name, fontsize=10)
     save('confusion.png')
     return hold
+
+
+
+def plot_knn_neighbours(fitted, x, y, record):
+    prep = fitted.named_steps['prep']
+    knn = fitted.named_steps['model']
+    query = prep.transform(record)
+    indices = knn.kneighbors(query, return_distance=False)[0]
+    neighbours = x.iloc[indices]
+    labels = y.iloc[indices]
+    prediction = fitted.predict(record)[0]
+    absent = int((labels == 0).sum())
+    present = int((labels == 1).sum())
+    fig, ax = plt.subplots(figsize=(8, 5))
+    for label, name, color in [(0, 'Absent', 'tab:blue'), (1, 'Present', 'tab:orange')]:
+        part = x[y == label]
+        ax.scatter(part.thalach, part.oldpeak, color=color, alpha=0.45, label=name)
+    ax.scatter(neighbours.thalach, neighbours.oldpeak, s=80,
+               facecolors='none', edgecolors='black', linewidths=0.9,
+               label=f'{len(indices)} actual neighbours')
+    ax.scatter(record.thalach, record.oldpeak, marker='*', s=220,
+               color='tab:green', edgecolors='black', label='Holdout record 5')
+    ax.set_xlabel('Maximum heart rate (bpm)')
+    ax.set_ylabel('ST depression (oldpeak)')
+    ax.set_title(f'KNN: {absent} absent, {present} present; prediction = {prediction}')
+    ax.legend(loc='upper right', fontsize=8)
+    fig.text(0.5, 0.015, '2D projection only: neighbours selected in all transformed features.',
+             ha='center', fontsize=9)
+    fig.subplots_adjust(bottom=0.13)
+    save('knn_classification.png')
