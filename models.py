@@ -1,12 +1,13 @@
 import json
 import numpy as np
 import pandas as pd
+import matplotlib.pyplot as plt
 from sklearn.model_selection import StratifiedKFold, GridSearchCV
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.tree import DecisionTreeClassifier
 from sklearn.svm import SVC
 from sklearn.dummy import DummyClassifier
-from config import SEED, GAP_LIMIT, OUT
+from config import SEED, GAP_LIMIT, OUT, save
 from preprocessing import pipeline
 from evaluation import score
 MODELS = {}
@@ -147,6 +148,56 @@ def train_models(x, y):
     else:
         selected = guard.cv_f1.idxmax()
     (OUT / 'selection.json').write_text(json.dumps(dict(selected_model=selected, gap_guard_met=not guard.empty, gap_limit=GAP_LIMIT, rule='Highest outer CV F1 with both mean gaps <= .05; if none, highest F1 with risk flagged. No holdout used.'), indent=2))
+    plot_validation_curves(grids)
     print('NESTED CV (DEVELOPMENT ONLY)\n', summary.round(3).to_string())
     print('Selected before holdout:', selected, flush=True)
     return (final_models, summary, grids, selected)
+
+
+def plot_validation_curves(grids):
+    fig, axes = plt.subplots(3, 1, figsize=(8, 9), sharey=True)
+    groups = [
+        ('KNN', 'model__n_neighbors', 'Neighbours (k)', 'model__p', [1, 2], ['Manhattan', 'Euclidean']),
+        ('Decision tree', 'model__max_depth', 'Maximum depth', 'model__min_samples_leaf', [35, 15], ['Leaf 35', 'Leaf 15']),
+        ('Linear SVM', 'model__C', 'C (log scale)', None, [None], ['Linear kernel'])
+    ]
+    colors = ['tab:blue', 'tab:orange']
+    for ax, group in zip(axes, groups):
+        name, parameter, xlabel, fixed, values, labels = group
+        rows = grids[grids.model == name]
+        for i in range(len(values)):
+            points = []
+            for _, row in rows.iterrows():
+                params = row.params
+                if fixed is None or params[fixed] == values[i]:
+                    points.append([params[parameter], row.mean_train_f1, row.mean_test_f1])
+            points.sort()
+            x_values = []
+            training = []
+            validation = []
+            for point in points:
+                x_values.append(point[0])
+                training.append(point[1])
+                validation.append(point[2])
+            ax.plot(x_values, training, 'o--', color=colors[i], label=labels[i] + ' train')
+            ax.plot(x_values, validation, 'o-', color=colors[i], label=labels[i] + ' CV')
+        for _, row in rows[rows.selected].iterrows():
+            ax.plot(row.params[parameter], row.mean_test_f1, 'k*', markersize=12, label='Selected')
+        if name == 'Linear SVM':
+            ax.set_xscale('log')
+        ticks = []
+        for _, row in rows.iterrows():
+            value = row.params[parameter]
+            if value not in ticks:
+                ticks.append(value)
+        ticks.sort()
+        ax.set_xticks(ticks)
+        ax.set_xticklabels(ticks)
+        ax.set_xlabel(xlabel)
+        ax.set_title(name)
+        ax.set_ylim(0.60, 0.85)
+        ax.grid(axis='y', alpha=0.25)
+        ax.legend(fontsize=8, loc='lower right', ncol=2)
+        ax.set_ylabel('Mean F1')
+    fig.suptitle('Final five-fold hyperparameter search (development only)')
+    save('validation_curves.png')
