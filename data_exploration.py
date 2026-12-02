@@ -39,11 +39,14 @@ def explore(dev):
     plt.title('Diagnosis by chest pain type (development)')
     plt.legend(['Absent', 'Present'])
     save('chest_pain.png')
-    fig, axes = plt.subplots(1, 2, figsize=(8, 4))
-    for ax, col in zip(axes, ['thalach', 'oldpeak']):
-        ax.boxplot([dev.loc[dev.target == v, col] for v in [0, 1]], tick_labels=['Absent', 'Present'])
-        ax.set_title(col)
-        ax.set_xlabel('Diagnosis')
+    plt.figure(figsize=(7, 5))
+    for label, name, color in [(0, 'Absent', 'tab:blue'), (1, 'Present', 'tab:orange')]:
+        part = dev[dev.target == label]
+        plt.scatter(part.thalach, part.oldpeak, label=name, color=color, alpha=0.65)
+    plt.xlabel('Maximum heart rate (bpm)')
+    plt.ylabel('ST depression (oldpeak)')
+    plt.title('Development set: heart rate and ST depression')
+    plt.legend()
     save('relationships.png')
     dev.groupby('target')[NUM].median().to_csv(OUT / 'class_medians.csv')
     pd.crosstab(dev.sex, dev.target).to_csv(OUT / 'sex_counts.csv')
