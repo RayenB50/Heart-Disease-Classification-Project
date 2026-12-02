@@ -96,18 +96,16 @@ def main():
     print('\n3. MODEL TRAINING AND VALIDATION', flush=True)
     final_models, summary, grids, selected = train_models(x, y)
     chosen = final_models[selected]
-    plot_generalisation(summary, selected, chosen, x, y, MODELS)
+    plot_generalisation(summary, MODELS)
     print('\nFINAL HYPERPARAMETERS')
     columns = ['model', 'params', 'mean_train_f1', 'mean_test_f1']
     selected_rows = grids.loc[grids.selected, columns]
     print(selected_rows.to_string(index=False))
     print('\n4. INDEPENDENT TEST EVALUATION')
-    hold, imp = evaluate_holdout(final_models, selected, x, xt, yt, MODELS)
+    hold = evaluate_holdout(final_models, xt, yt, MODELS)
     export_transformed(chosen, x, y, xt, yt)
     print('\nHOLDOUT')
     print(hold.round(3).to_string())
-    print('\nFEATURE IMPORTANCE')
-    print(imp.round(3).to_string(index=False))
     print('\nSelected model:', selected)
     print('Processed datasets:', PROC)
     print('Result tables:', OUT)
