@@ -76,27 +76,36 @@ def plot_knn_neighbours(fitted, x, y, record):
     knn = fitted.named_steps['model']
     query = prep.transform(record)
     indices = knn.kneighbors(query, return_distance=False)[0]
-    neighbours = x.iloc[indices]
     labels = y.iloc[indices]
     prediction = fitted.predict(record)[0]
     absent = int((labels == 0).sum())
     present = int((labels == 1).sum())
-    fig, ax = plt.subplots(figsize=(8, 5))
+    categories = {3: 0, 6: 1, 7: 2}
+    imputer = prep.named_transformers_['cat'].named_steps['impute']
+    mode = imputer.statistics_[list(imputer.feature_names_in_).index('thal')]
+    positions = x.thal.fillna(mode).map(categories)
+    random = np.random.RandomState(42)
+    positions = positions + random.uniform(-0.17, 0.17, len(x))
+    record_position = record.thal.fillna(mode).map(categories)
+    fig, ax = plt.subplots(figsize=(10, 6))
     for label, name, color in [(0, 'Absent', 'tab:blue'), (1, 'Present', 'tab:orange')]:
-        part = x[y == label]
-        ax.scatter(part.thalach, part.oldpeak, color=color, alpha=0.45, label=name)
-    ax.scatter(neighbours.thalach, neighbours.oldpeak, s=80,
-               facecolors='none', edgecolors='black', linewidths=0.9,
+        mask = y == label
+        ax.scatter(x.loc[mask, 'thalach'], positions[mask],
+                   color=color, alpha=0.65, label=name)
+    ax.scatter(x.iloc[indices].thalach, positions.iloc[indices], s=90,
+               facecolors='none', edgecolors='black', linewidths=1.2,
                label=f'{len(indices)} actual neighbours')
-    ax.scatter(record.thalach, record.oldpeak, marker='*', s=220,
-               color='tab:green', edgecolors='black', label='Holdout record 5')
+    ax.scatter(record.thalach, record_position, marker='*', s=240,
+               color='tab:green', edgecolors='black', zorder=5, label='Holdout record 5')
     ax.set_xlabel('Maximum heart rate (bpm)')
-    ax.set_ylabel('ST depression (oldpeak)')
-    ax.set_title(f'KNN: {absent} absent, {present} present; prediction = {prediction}')
-    ax.legend(loc='upper right', fontsize=8)
-    fig.text(0.5, 0.015, '2D projection only: neighbours selected in all transformed features.',
-             ha='center', fontsize=9)
-    fig.subplots_adjust(bottom=0.13)
+    ax.set_ylabel('Thallium test result (display jitter only)')
+    ax.set_yticks([0, 1, 2], ['Normal (3)', 'Fixed defect (6)', 'Reversible defect (7)'])
+    ax.set_ylim(-0.48, 2.48)
+    ax.grid(axis='y', alpha=0.25)
+    ax.set_axisbelow(True)
+    ax.set_title(f'KNN: {absent} absent, {present} present | prediction = {prediction}\n'
+                 'Neighbours selected using all transformed features', fontsize=12)
+    ax.legend(loc='upper center', bbox_to_anchor=(0.5, -0.13), ncol=2, fontsize=9)
     save('knn_classification.png')
 
 
